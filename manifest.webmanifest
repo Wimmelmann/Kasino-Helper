@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kasino Hjælper</title>
+  <meta name="theme-color" content="#063b2d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Kasino Hjælper" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    :root {
+      --bg1: #063b2d;
+      --bg2: #111827;
+      --card: #ffffff;
+      --muted: #6b7280;
+      --line: #d1d5db;
+      --accent: #facc15;
+      --green: #047857;
+      --green2: #ecfdf5;
+      --indigo: #4338ca;
+      --indigo2: #eef2ff;
+      --red: #dc2626;
+      --dark: #111827;
+      --gold: #b45309;
+      --orange2: #fff7ed;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding-bottom: env(safe-area-inset-bottom);
+      font-family: Arial, Helvetica, sans-serif;
+      background: radial-gradient(circle at top left, #0f766e, transparent 35%),
+                  linear-gradient(135deg, var(--bg1), var(--bg2));
+      color: white;
+      padding: 18px;
+    }
+
+    .app { max-width: 1180px; margin: 0 auto; }
+
+    h1 {
+      font-size: clamp(2.1rem, 6vw, 4.4rem);
+      margin: 0 0 8px;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+    }
+
+    h2, h3 { margin: 0; }
+
+    .install-hint {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin: 12px 0 22px;
+      color: #e5e7eb;
+      line-height: 1.45;
+      font-size: 0.95rem;
+    }
+
+    .subtitle {
+      color: #d1d5db;
+      max-width: 820px;
+      margin-bottom: 22px;
+      line-height: 1.5;
+      font-size: 1rem;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: rgba(255,255,255,0.97);
+      color: var(--dark);
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: 0 22px 50px rgba(0,0,0,0.26);
+    }
+
+    .dark-panel {
+      background: rgba(255,255,255,0.13);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 26px;
+      padding: 18px;
+      box-shadow: 0 22px 50px rgba(0,0,0,0.23);
+      backdrop-filter: blur(12px);
+    }
+
+    .controls, .section-header, .result-header, .topbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .controls { margin-bottom: 18px; }
+
+    .mode-buttons, .view-buttons {
+      display: flex;
+      gap: 8px;
+      background: #e5e7eb;
+      padding: 5px;
+      border-radius: 17px;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      font-weight: 900;
+      font-family: inherit;
+      touch-action: manipulation;
+    }
+
+    .mode-btn, .view-btn {
+      padding: 11px 15px;
+      border-radius: 13px;
+      background: transparent;
+      color: #374151;
+      font-size: 0.95rem;
+    }
+
+    .mode-btn.active, .view-btn.active {
+      background: var(--dark);
+      color: white;
+    }
+
+    .reset-btn, .undo-btn {
+      background: white;
+      color: var(--dark);
+      border-radius: 16px;
+      padding: 13px 17px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.18);
+    }
+
+    .undo-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .clear-btn {
+      background: rgba(255,255,255,0.13);
+      color: white;
+      border-radius: 13px;
+      padding: 9px 12px;
+    }
+
+    .suit-row { margin-bottom: 18px; }
+    .suit-title { font-weight: 950; margin-bottom: 8px; }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(13, minmax(42px, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 720px) { .card-grid { grid-template-columns: repeat(7, minmax(42px, 1fr)); } }
+
+    .playing-card {
+      position: relative;
+      height: 78px;
+      border-radius: 14px;
+      background: white;
+      border: 2px solid #e5e7eb;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+      transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+      color: var(--dark);
+      min-width: 42px;
+    }
+
+    .playing-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 14px rgba(0,0,0,0.2);
+    }
+
+    .playing-card.selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(250,204,21,0.45);
+    }
+
+    .corner {
+      position: absolute;
+      left: 5px;
+      top: 5px;
+      text-align: left;
+      font-weight: 950;
+      line-height: 0.95;
+      font-size: 13px;
+    }
+
+    .center-suit {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 950;
+    }
+
+    .red { color: var(--red); }
+    .black { color: var(--dark); }
+
+    .section-header { margin-bottom: 10px; }
+
+    .selected-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 58px;
+    }
+
+    .mini-card {
+      width: 42px;
+      height: 58px;
+      border-radius: 10px;
+      background: white;
+      position: relative;
+      border: 1px solid #e5e7eb;
+      color: var(--dark);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+      flex: 0 0 auto;
+    }
+
+    .mini-card .corner { font-size: 11px; }
+    .mini-card .center-suit { font-size: 20px; }
+
+    .empty {
+      color: #d1d5db;
+      background: rgba(255,255,255,0.08);
+      padding: 12px;
+      border-radius: 15px;
+      width: 100%;
+      font-size: 14px;
+    }
+
+    .badge {
+      color: white;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 950;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--green);
+    }
+
+    .badge.indigo { background: var(--indigo); }
+    .badge.gold { background: var(--gold); }
+
+    .result-card {
+      border: 1px solid var(--line);
+      border-radius: 19px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .play-line {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .move-box {
+      background: #f3f4f6;
+      border-radius: 17px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+
+    .move-box.take.best {
+      background: var(--green2);
+      border: 2px solid var(--green);
+    }
+
+    .move-box.build {
+      background: var(--indigo2);
+      border: 1px solid #c7d2fe;
+    }
+
+    .move-box.build.best {
+      border: 2px solid var(--indigo);
+    }
+
+    .move-title {
+      font-weight: 950;
+      margin-bottom: 8px;
+    }
+
+    .explain {
+      margin-top: 10px;
+      color: #374151;
+      font-size: 14px;
+      line-height: 1.42;
+    }
+
+    .strategy {
+      margin-top: 10px;
+      background: white;
+      border-left: 5px solid var(--gold);
+      border-radius: 12px;
+      padding: 10px;
+      color: #374151;
+      font-size: 14px;
+      line-height: 1.42;
+    }
+
+    .point-labels {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .point-label {
+      background: #e5e7eb;
+      color: #374151;
+      font-size: 12px;
+      font-weight: 950;
+      padding: 5px 8px;
+      border-radius: 999px;
+    }
+
+    .point-label.important {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .note {
+      background: #fffbeb;
+      color: #92400e;
+      border-radius: 17px;
+      padding: 12px;
+      font-size: 14px;
+      line-height: 1.45;
+      margin-top: 14px;
+    }
+
+    .small-muted { color: var(--muted); font-size: 14px; }
+
+    .topbar { align-items: flex-end; margin-bottom: 18px; }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .best-summary {
+      background: #ecfdf5;
+      border: 2px solid #10b981;
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .best-summary.build {
+      background: var(--indigo2);
+      border-color: var(--indigo);
+    }
+
+    .best-title {
+      color: #065f46;
+      font-weight: 950;
+      margin-bottom: 8px;
+    }
+
+    .best-summary.build .best-title { color: #312e81; }
+
+    .equals {
+      font-weight: 950;
+      margin: 8px 0;
+      color: #374151;
+    }
+
+    details.settings {
+      margin-bottom: 20px;
+    }
+
+    details.settings summary {
+      cursor: pointer;
+      font-weight: 950;
+      background: var(--orange2);
+      color: #92400e;
+      padding: 12px 14px;
+      border-radius: 16px;
+      user-select: none;
+    }
+
+    .settings-body {
+      margin-top: 10px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 12px;
+    }
+
+    .setting-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .setting {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 10px;
+      color: #374151;
+      font-size: 14px;
+      line-height: 1.35;
+    }
+
+    .setting input {
+      transform: scale(1.2);
+      margin-top: 2px;
+    }
+
+    .setting strong {
+      color: #111827;
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 12px; }
+      .dark-panel { position: sticky; top: 8px; z-index: 5; }
+      .result-header { align-items: flex-start; }
+      h2 { font-size: 1.2rem; }
+      .panel, .dark-panel { border-radius: 20px; padding: 14px; }
+      .playing-card { height: 70px; border-radius: 12px; }
+      .topbar { flex-direction: column; align-items: stretch; }
+      .controls { align-items: stretch; }
+      .mode-buttons, .view-buttons { width: 100%; }
+      .mode-btn, .view-btn { flex: 1; padding-left: 8px; padding-right: 8px; }
+      .subtitle { margin-bottom: 16px; }
+      .action-row { display: grid; grid-template-columns: 1fr 1fr; }
+      .reset-btn, .undo-btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <h1>Kasino Hjælper</h1>
+        <div class="subtitle">
+          Vælg kortene på bordet og kortene på hånden. Hjælperen viser direkte stik, simple bygninger, strategiske forklaringer og bedste træk.
+        </div>
+        <div class="install-hint">
+          📱 <strong>Telefon-tip:</strong> Åbn denne fil via en lille webserver eller upload den til Netlify/Vercel, og vælg derefter “Føj til hjemmeskærm”. Appen husker dine regelindstillinger og virker offline efter første åbning.
+        </div>
+      </div>
+      <div class="action-row">
+        <button id="undoBtn" class="undo-btn" onclick="undoLast()" disabled>Fortryd</button>
+        <button class="reset-btn" onclick="resetAll()">Nulstil alt</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <div class="panel">
+        <div class="controls">
+          <div class="mode-buttons">
+            <button id="tableModeBtn" class="mode-btn active" onclick="setMode('table')">Tilføj til bord</button>
+            <button id="handModeBtn" class="mode-btn" onclick="setMode('hand')">Tilføj til hånd</button>
+          </div>
+          <div class="small-muted">Tryk på et valgt kort igen for at fjerne det.</div>
+        </div>
+        <div id="deck"></div>
+      </div>
+
+      <div>
+        <div class="dark-panel" style="margin-bottom:20px;">
+          <div class="section-header">
+            <h2>Kort på bordet</h2>
+            <button class="clear-btn" onclick="clearTable()">Ryd</button>
+          </div>
+          <div id="tableCards" class="selected-list"></div>
+
+          <div class="section-header" style="margin-top:18px;">
+            <h2>Din hånd</h2>
+            <button class="clear-btn" onclick="clearHand()">Ryd</button>
+          </div>
+          <div id="handCards" class="selected-list"></div>
+        </div>
+
+        <div class="panel">
+          <details class="settings">
+            <summary>⚙️ Regler og prioritering</summary>
+            <div class="settings-body">
+              <div class="setting-grid">
+                <label class="setting">
+                  <input id="settingAce14" type="checkbox" checked onchange="updateSettings()" />
+                  <span><strong>Es tæller som 1 og 14</strong><br />Slå fra hvis es kun skal tælle som 1.</span>
+                </label>
+
+                <label class="setting">
+                  <input id="settingBuilds" type="checkbox" checked onchange="updateSettings()" />
+                  <span><strong>Vis bygninger</strong><br />Finder simple bygninger, hvor du selv har kortet til at tage bygningen senere.</span>
+                </label>
+
+                <label class="setting">
+                  <input id="settingPrioritizeKasino" type="checkbox" checked onchange="updateSettings()" />
+                  <span><strong>Prioritér Store/Lille Kasino</strong><br />Giver ekstra vægt til 10♦ og 2♠ i bedste træk.</span>
+                </label>
+
+                <label class="setting">
+                  <input id="settingPrioritizeSpades" type="checkbox" checked onchange="updateSettings()" />
+                  <span><strong>Prioritér spar</strong><br />Giver ekstra vægt til spar, fordi flest spar ofte giver point.</span>
+                </label>
+
+                <label class="setting">
+                  <input id="settingPrioritizeManyCards" type="checkbox" checked onchange="updateSettings()" />
+                  <span><strong>Prioritér flest kort</strong><br />Giver ekstra vægt til træk, der samler flere kort ind.</span>
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <div class="result-header">
+            <h2>Træk-hjælper</h2>
+            <div>
+              <span id="takeCount" class="badge">0 stik</span>
+              <span id="buildCount" class="badge indigo">0 bygninger</span>
+            </div>
+          </div>
+
+          <div class="view-buttons" style="margin-bottom:14px;">
+            <button id="bestViewBtn" class="view-btn active" onclick="setView('best')">Bedste</button>
+            <button id="takesViewBtn" class="view-btn" onclick="setView('takes')">Stik</button>
+            <button id="buildsViewBtn" class="view-btn" onclick="setView('builds')">Bygninger</button>
+          </div>
+
+          <div id="results"></div>
+
+          <div class="note">
+            Regel-note: Denne udgave viser direkte stik og simple bygninger. Den kender ikke modstanderens hånd, så en bygning kan stadig være risikabel.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const suits = [
+      { key: "S", symbol: "♠", name: "Spar", dark: true },
+      { key: "H", symbol: "♥", name: "Hjerter", dark: false },
+      { key: "D", symbol: "♦", name: "Ruder", dark: false },
+      { key: "C", symbol: "♣", name: "Klør", dark: true },
+    ];
+
+    const baseRanks = [
+      { key: "A", label: "A", value: 1, face: false },
+      { key: "2", label: "2", value: 2, face: false },
+      { key: "3", label: "3", value: 3, face: false },
+      { key: "4", label: "4", value: 4, face: false },
+      { key: "5", label: "5", value: 5, face: false },
+      { key: "6", label: "6", value: 6, face: false },
+      { key: "7", label: "7", value: 7, face: false },
+      { key: "8", label: "8", value: 8, face: false },
+      { key: "9", label: "9", value: 9, face: false },
+      { key: "10", label: "10", value: 10, face: false },
+      { key: "J", label: "J", value: 11, face: true },
+      { key: "Q", label: "Q", value: 12, face: true },
+      { key: "K", label: "K", value: 13, face: true },
+    ];
+
+    const deck = suits.flatMap(suit =>
+      baseRanks.map(rank => ({
+        id: `${rank.key}${suit.key}`,
+        rank: rank.key,
+        label: rank.label,
+        value: rank.value,
+        face: rank.face,
+        suit: suit.key,
+        suitSymbol: suit.symbol,
+        suitName: suit.name,
+        dark: suit.dark
+      }))
+    );
+
+    let mode = "table";
+    let view = "best";
+    let tableCards = [];
+    let handCards = [];
+    let history = [];
+
+    let settings = {
+      ace14: true,
+      builds: true,
+      prioritizeKasino: true,
+      prioritizeSpades: true,
+      prioritizeManyCards: true
+    };
+
+    function saveSettingsToDevice() {
+      try {
+        localStorage.setItem("kasinoHjaelperSettings", JSON.stringify(settings));
+      } catch (error) {}
+    }
+
+    function loadSettingsFromDevice() {
+      try {
+        const saved = JSON.parse(localStorage.getItem("kasinoHjaelperSettings") || "null");
+        if (saved) settings = { ...settings, ...saved };
+      } catch (error) {}
+    }
+
+    function syncSettingsInputs() {
+      document.getElementById("settingAce14").checked = settings.ace14;
+      document.getElementById("settingBuilds").checked = settings.builds;
+      document.getElementById("settingPrioritizeKasino").checked = settings.prioritizeKasino;
+      document.getElementById("settingPrioritizeSpades").checked = settings.prioritizeSpades;
+      document.getElementById("settingPrioritizeManyCards").checked = settings.prioritizeManyCards;
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
+
+    function getValues(card) {
+      if (card.rank === "A") return settings.ace14 ? [1, 14] : [1];
+      return [card.value];
+    }
+
+    function cardName(card) { return `${card.label}${card.suitSymbol}`; }
+
+    function saveHistory() {
+      history.push({
+        tableCards: [...tableCards],
+        handCards: [...handCards]
+      });
+      if (history.length > 50) history.shift();
+      updateUndoButton();
+    }
+
+    function updateUndoButton() {
+      document.getElementById("undoBtn").disabled = history.length === 0;
+    }
+
+    function undoLast() {
+      const last = history.pop();
+      if (!last) return;
+      tableCards = last.tableCards;
+      handCards = last.handCards;
+      loadSettingsFromDevice();
+    syncSettingsInputs();
+    render();
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      document.getElementById("tableModeBtn").classList.toggle("active", mode === "table");
+      document.getElementById("handModeBtn").classList.toggle("active", mode === "hand");
+    }
+
+    function setView(newView) {
+      view = newView;
+      document.getElementById("bestViewBtn").classList.toggle("active", view === "best");
+      document.getElementById("takesViewBtn").classList.toggle("active", view === "takes");
+      document.getElementById("buildsViewBtn").classList.toggle("active", view === "builds");
+      renderResults();
+    }
+
+    function updateSettings() {
+      settings.ace14 = document.getElementById("settingAce14").checked;
+      settings.builds = document.getElementById("settingBuilds").checked;
+      settings.prioritizeKasino = document.getElementById("settingPrioritizeKasino").checked;
+      settings.prioritizeSpades = document.getElementById("settingPrioritizeSpades").checked;
+      settings.prioritizeManyCards = document.getElementById("settingPrioritizeManyCards").checked;
+      saveSettingsToDevice();
+      renderResults();
+    }
+
+    function selectedIds() { return new Set([...tableCards, ...handCards].map(card => card.id)); }
+
+    function toggleCard(cardId) {
+      const card = deck.find(c => c.id === cardId);
+      const ids = selectedIds();
+      saveHistory();
+
+      if (ids.has(cardId)) {
+        tableCards = tableCards.filter(c => c.id !== cardId);
+        handCards = handCards.filter(c => c.id !== cardId);
+      } else {
+        if (mode === "table") tableCards.push(card);
+        if (mode === "hand") handCards.push(card);
+      }
+      render();
+    }
+
+    function resetAll() {
+      saveHistory();
+      tableCards = [];
+      handCards = [];
+      render();
+    }
+
+    function clearTable() {
+      saveHistory();
+      tableCards = [];
+      render();
+    }
+
+    function clearHand() {
+      saveHistory();
+      handCards = [];
+      render();
+    }
+
+    function miniCard(card) {
+      const colorClass = card.dark ? "black" : "red";
+      return `
+        <div class="mini-card">
+          <div class="corner ${colorClass}">
+            <div>${card.label}</div>
+            <div>${card.suitSymbol}</div>
+          </div>
+          <div class="center-suit ${colorClass}">${card.suitSymbol}</div>
+        </div>
+      `;
+    }
+
+    function deckCard(card) {
+      const colorClass = card.dark ? "black" : "red";
+      const selected = selectedIds().has(card.id) ? "selected" : "";
+      return `
+        <button class="playing-card ${selected}" onclick="toggleCard('${card.id}')">
+          <div class="corner ${colorClass}">
+            <div>${card.label}</div>
+            <div>${card.suitSymbol}</div>
+          </div>
+          <div class="center-suit ${colorClass}">${card.suitSymbol}</div>
+        </button>
+      `;
+    }
+
+    function getPointLabels(cards) {
+      const labels = [];
+      if (cards.some(card => card.id === "10D")) labels.push({ text: "Store Kasino 10♦", important: true });
+      if (cards.some(card => card.id === "2S")) labels.push({ text: "Lille Kasino 2♠", important: true });
+      const aces = cards.filter(card => card.rank === "A").length;
+      const spades = cards.filter(card => card.suit === "S").length;
+      if (aces) labels.push({ text: aces === 1 ? "Es" : `${aces} esser`, important: false });
+      if (spades) labels.push({ text: spades === 1 ? "Spar" : `${spades} spar`, important: false });
+      if (cards.length >= 3) labels.push({ text: `${cards.length} kort`, important: false });
+      return labels;
+    }
+
+    function cardScore(card) {
+      let score = 2;
+      if (settings.prioritizeKasino && card.id === "10D") score += 70;
+      if (settings.prioritizeKasino && card.id === "2S") score += 60;
+      if (card.rank === "A") score += 28;
+      if (settings.prioritizeSpades && card.suit === "S") score += 10;
+      return score;
+    }
+
+    function takeScore(handCard, takeCards) {
+      let score = 100;
+      if (settings.prioritizeManyCards) score += takeCards.length * 14;
+      else score += takeCards.length * 5;
+      score += [handCard, ...takeCards].reduce((sum, card) => sum + cardScore(card), 0);
+      return score;
+    }
+
+    function buildScore(playCard, tableCardsUsed, targetCard) {
+      let score = 55;
+      if (settings.prioritizeManyCards) score += tableCardsUsed.length * 9;
+      else score += tableCardsUsed.length * 3;
+      score += [playCard, ...tableCardsUsed].reduce((sum, card) => sum + cardScore(card), 0);
+      score += cardScore(targetCard) * 0.45;
+      if (targetCard.value >= 8 && targetCard.value <= 10) score += 12;
+      return score;
+    }
+
+    function uniqueByKey(items, keyFn) {
+      const seen = new Set();
+      const unique = [];
+      for (const item of items) {
+        const key = keyFn(item);
+        if (!seen.has(key)) {
+          seen.add(key);
+          unique.push(item);
+        }
+      }
+      return unique;
+    }
+
+    function findCombinations(cards, targetValues) {
+      const results = [];
+      const maxTarget = Math.max(...targetValues);
+
+      function search(startIndex, currentCards, currentSum, usedValues) {
+        if (targetValues.includes(currentSum) && currentCards.length > 0) {
+          results.push({ cards: [...currentCards], usedValues: [...usedValues], total: currentSum });
+        }
+
+        if (currentSum > maxTarget) return;
+
+        for (let i = startIndex; i < cards.length; i++) {
+          const card = cards[i];
+          for (const value of getValues(card)) {
+            search(i + 1, [...currentCards, card], currentSum + value, [...usedValues, value]);
+          }
+        }
+      }
+
+      search(0, [], 0, []);
+      return uniqueByKey(results, take => take.cards.map(card => card.id).sort().join("-") + "::" + take.total + "::" + take.usedValues.join("+"));
+    }
+
+    function findPossibleTakes() {
+      return handCards.map(handCard => {
+        let takes = [];
+
+        if (handCard.face) {
+          takes = tableCards
+            .filter(tableCard => tableCard.rank === handCard.rank)
+            .map(tableCard => ({ cards: [tableCard], usedValues: [tableCard.value], total: tableCard.value }));
+        } else {
+          const numberCardsOnTable = tableCards.filter(card => !card.face);
+          takes = findCombinations(numberCardsOnTable, getValues(handCard));
+        }
+
+        const enrichedTakes = takes
+          .map(take => ({
+            type: "take",
+            handCard,
+            takeCards: take.cards,
+            usedValues: take.usedValues,
+            total: take.total,
+            score: takeScore(handCard, take.cards),
+            pointLabels: getPointLabels([handCard, ...take.cards])
+          }))
+          .sort((a, b) => b.score - a.score);
+
+        return { handCard, takes: enrichedTakes };
+      });
+    }
+
+    function findPossibleBuilds() {
+      if (!settings.builds) return [];
+
+      const numberCardsOnTable = tableCards.filter(card => !card.face);
+      const numberCardsInHand = handCards.filter(card => !card.face);
+      const builds = [];
+
+      for (const playCard of numberCardsInHand) {
+        const targetCards = numberCardsInHand.filter(card => card.id !== playCard.id);
+
+        for (const targetCard of targetCards) {
+          for (const targetValue of getValues(targetCard)) {
+            for (const playValue of getValues(playCard)) {
+              const needed = targetValue - playValue;
+              if (needed <= 0) continue;
+
+              const tableCombos = findCombinations(numberCardsOnTable, [needed]);
+
+              for (const combo of tableCombos) {
+                const buildCards = combo.cards;
+                const score = buildScore(playCard, buildCards, targetCard);
+                builds.push({
+                  type: "build",
+                  playCard,
+                  playValue,
+                  targetCard,
+                  targetValue,
+                  buildCards,
+                  usedValues: combo.usedValues,
+                  tableTotal: combo.total,
+                  score,
+                  pointLabels: getPointLabels([playCard, ...buildCards])
+                });
+              }
+            }
+          }
+        }
+      }
+
+      return uniqueByKey(
+        builds,
+        build => [
+          build.playCard.id,
+          build.playValue,
+          build.targetCard.id,
+          build.targetValue,
+          build.buildCards.map(card => card.id).sort().join("-"),
+          build.usedValues.join("+")
+        ].join("::")
+      ).sort((a, b) => b.score - a.score);
+    }
+
+    function flatTakes() {
+      return findPossibleTakes().flatMap(item => item.takes).sort((a, b) => b.score - a.score);
+    }
+
+    function allMoves() {
+      return [...flatTakes(), ...findPossibleBuilds()].sort((a, b) => b.score - a.score);
+    }
+
+    function valueExplanation(take) {
+      const hasAce = take.takeCards.some(card => card.rank === "A") || take.handCard.rank === "A";
+      if (!hasAce) return "";
+      const tableNames = take.takeCards.map((card, index) => {
+        const value = take.usedValues[index];
+        if (card.rank === "A") return `${cardName(card)} som ${value}`;
+        return `${cardName(card)}`;
+      }).join(" + ");
+      const handValue = take.handCard.rank === "A" ? `Es spillet som ${take.total}` : cardName(take.handCard);
+      return `Værdi: ${tableNames} = ${take.total}. ${handValue} kan tage den kombination.`;
+    }
+
+    function strategicTakeExplanation(take) {
+      const reasons = [];
+      const collected = [take.handCard, ...take.takeCards];
+
+      if (collected.some(card => card.id === "10D")) reasons.push("du får Store Kasino");
+      if (collected.some(card => card.id === "2S")) reasons.push("du får Lille Kasino");
+      const aces = collected.filter(card => card.rank === "A").length;
+      if (aces) reasons.push(aces === 1 ? "du får et es" : `du får ${aces} esser`);
+      const spades = collected.filter(card => card.suit === "S").length;
+      if (spades) reasons.push(spades === 1 ? "du får spar med" : `du får ${spades} spar med`);
+      if (take.takeCards.length >= 3) reasons.push(`du samler ${take.takeCards.length} bordkort ind`);
+
+      if (!reasons.length) return "Dette er et muligt direkte stik. Det er ikke nødvendigvis stærkt på point, men det rydder kort fra bordet.";
+      return "Godt træk fordi " + reasons.join(", ") + ".";
+    }
+
+    function buildExplanation(build) {
+      const tableNames = build.buildCards.map((card, index) => {
+        const value = build.usedValues[index];
+        if (card.rank === "A") return `${cardName(card)} som ${value}`;
+        return cardName(card);
+      }).join(" + ");
+
+      const playName = build.playCard.rank === "A" ? `${cardName(build.playCard)} som ${build.playValue}` : cardName(build.playCard);
+      const targetName = build.targetCard.rank === "A" ? `${cardName(build.targetCard)} som ${build.targetValue}` : cardName(build.targetCard);
+
+      return `Bygning: ${playName} + ${tableNames} = ${build.targetValue}. Du har ${targetName} på hånden, så du kan forhåbentlig tage bygningen senere.`;
+    }
+
+    function strategicBuildExplanation(build) {
+      const reasons = [];
+      const involved = [build.playCard, ...build.buildCards];
+
+      if (involved.some(card => card.id === "10D")) reasons.push("bygningen involverer Store Kasino");
+      if (involved.some(card => card.id === "2S")) reasons.push("bygningen involverer Lille Kasino");
+      if (build.buildCards.length >= 2) reasons.push("du samler flere bordkort ind i én værdi");
+      if (build.targetValue >= 8 && build.targetValue <= 10) reasons.push("målværdien er høj og ofte stærk at kontrollere");
+
+      let text = reasons.length
+        ? "Strategisk idé: " + reasons.join(", ") + "."
+        : "Strategisk idé: du laver en værdi, du selv kan tage næste gang.";
+
+      text += " Pas dog på: regneren kender ikke modstanderens hånd, så en modstander kan muligvis tage eller ændre bygningen.";
+      return text;
+    }
+
+    function renderDeck() {
+      document.getElementById("deck").innerHTML = suits.map(suit => {
+        const colorClass = suit.dark ? "black" : "red";
+        const cards = deck.filter(card => card.suit === suit.key).map(deckCard).join("");
+        return `
+          <div class="suit-row">
+            <div class="suit-title ${colorClass}">${suit.symbol} ${suit.name}</div>
+            <div class="card-grid">${cards}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSelectedCards() {
+      document.getElementById("tableCards").innerHTML =
+        tableCards.length ? tableCards.map(miniCard).join("") : `<div class="empty">Ingen bordkort valgt endnu.</div>`;
+      document.getElementById("handCards").innerHTML =
+        handCards.length ? handCards.map(miniCard).join("") : `<div class="empty">Ingen håndkort valgt endnu.</div>`;
+      updateUndoButton();
+    }
+
+    function renderLabels(labels) {
+      if (!labels.length) return "";
+      return `<div class="point-labels">${labels.map(label => `<span class="point-label ${label.important ? "important" : ""}">${label.text}</span>`).join("")}</div>`;
+    }
+
+    function sameTake(a, b) {
+      if (!a || !b) return false;
+      return a.type === "take" && b.type === "take" &&
+        a.handCard.id === b.handCard.id &&
+        a.total === b.total &&
+        a.takeCards.map(c => c.id).sort().join("-") === b.takeCards.map(c => c.id).sort().join("-");
+    }
+
+    function sameBuild(a, b) {
+      if (!a || !b) return false;
+      return a.type === "build" && b.type === "build" &&
+        a.playCard.id === b.playCard.id &&
+        a.targetCard.id === b.targetCard.id &&
+        a.targetValue === b.targetValue &&
+        a.buildCards.map(c => c.id).sort().join("-") === b.buildCards.map(c => c.id).sort().join("-");
+    }
+
+    function renderTakeBox(take, bestMove = null) {
+      const isBest = sameTake(take, bestMove);
+      const explain = valueExplanation(take);
+      return `
+        <div class="move-box take ${isBest ? "best" : ""}">
+          <div class="move-title">${isBest ? "⭐ Bedste træk: " : "Tag: "}${take.takeCards.map(cardName).join(" + ")}</div>
+          <div class="selected-list">${take.takeCards.map(miniCard).join("")}</div>
+          ${renderLabels(take.pointLabels)}
+          ${explain ? `<div class="explain">${explain}</div>` : ""}
+          <div class="strategy">${strategicTakeExplanation(take)}</div>
+        </div>
+      `;
+    }
+
+    function renderBuildBox(build, bestMove = null) {
+      const isBest = sameBuild(build, bestMove);
+      return `
+        <div class="move-box build ${isBest ? "best" : ""}">
+          <div class="move-title">${isBest ? "⭐ Bedste træk: " : "Byg: "} ${build.targetValue}</div>
+          <div class="play-line">
+            ${miniCard(build.playCard)}
+            <div>
+              <strong>Spil ${cardName(build.playCard)}</strong>
+              <div class="small-muted">Sammen med ${build.buildCards.map(cardName).join(" + ")}</div>
+            </div>
+          </div>
+          <div class="equals">= bygning på ${build.targetValue}</div>
+          <div class="selected-list">${build.buildCards.map(miniCard).join("")}</div>
+          <div class="explain">${buildExplanation(build)}</div>
+          <div class="strategy">${strategicBuildExplanation(build)}</div>
+          ${renderLabels(build.pointLabels)}
+        </div>
+      `;
+    }
+
+    function renderBestSummary(bestMove) {
+      if (!bestMove) return "";
+
+      if (bestMove.type === "take") {
+        return `
+          <div class="best-summary">
+            <div class="best-title">Forslag lige nu</div>
+            <div class="play-line">
+              ${miniCard(bestMove.handCard)}
+              <div>
+                <div><strong>Spil ${cardName(bestMove.handCard)}</strong></div>
+                <div class="small-muted">Tag ${bestMove.takeCards.map(cardName).join(" + ")}</div>
+              </div>
+            </div>
+            ${renderTakeBox(bestMove, bestMove)}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="best-summary build">
+          <div class="best-title">Forslag lige nu</div>
+          <div class="play-line">
+            ${miniCard(bestMove.playCard)}
+            <div>
+              <div><strong>Spil ${cardName(bestMove.playCard)} og byg ${bestMove.targetValue}</strong></div>
+              <div class="small-muted">Fordi du har ${cardName(bestMove.targetCard)} på hånden</div>
+            </div>
+          </div>
+          ${renderBuildBox(bestMove, bestMove)}
+        </div>
+      `;
+    }
+
+    function renderResults() {
+      const resultsElement = document.getElementById("results");
+      const takesByCard = findPossibleTakes();
+      const takes = flatTakes();
+      const builds = findPossibleBuilds();
+      const moves = allMoves();
+      const bestMove = moves[0];
+
+      document.getElementById("takeCount").textContent = `${takes.length} stik`;
+      document.getElementById("buildCount").textContent = `${builds.length} bygninger`;
+
+      if (!tableCards.length || !handCards.length) {
+        resultsElement.innerHTML = `<div class="move-box">Vælg mindst ét kort på bordet og ét kort på hånden.</div>`;
+        return;
+      }
+
+      if (!moves.length) {
+        resultsElement.innerHTML = `<div class="move-box">Ingen direkte stik eller simple bygninger fundet.</div>`;
+        return;
+      }
+
+      if (view === "best") {
+        resultsElement.innerHTML =
+          renderBestSummary(bestMove) +
+          `<div class="small-muted" style="margin-bottom:10px;">Alle gode træk, sorteret efter dine regelindstillinger:</div>` +
+          moves.slice(0, 10).map(move => move.type === "take" ? renderTakeBox(move, bestMove) : renderBuildBox(move, bestMove)).join("");
+        return;
+      }
+
+      if (view === "takes") {
+        if (!takes.length) {
+          resultsElement.innerHTML = `<div class="move-box">Ingen direkte stik fundet.</div>`;
+          return;
+        }
+
+        resultsElement.innerHTML = takesByCard.map(item => {
+          const takeHtml = item.takes.length
+            ? item.takes.map(take => renderTakeBox(take, bestMove)).join("")
+            : `<div class="move-box">Ingen stik med dette kort.</div>`;
+
+          return `
+            <div class="result-card">
+              <div class="play-line">
+                ${miniCard(item.handCard)}
+                <div>
+                  <div><strong>Spil ${cardName(item.handCard)}</strong></div>
+                  <div class="small-muted">${item.takes.length} mulig${item.takes.length === 1 ? "t" : "e"} stik</div>
+                </div>
+              </div>
+              ${takeHtml}
+            </div>
+          `;
+        }).join("");
+        return;
+      }
+
+      if (view === "builds") {
+        if (!settings.builds) {
+          resultsElement.innerHTML = `<div class="move-box">Bygninger er slået fra i regelindstillingerne.</div>`;
+          return;
+        }
+        if (!builds.length) {
+          resultsElement.innerHTML = `<div class="move-box">Ingen simple bygninger fundet.</div>`;
+          return;
+        }
+
+        resultsElement.innerHTML = builds.map(build => renderBuildBox(build, bestMove)).join("");
+      }
+    }
+
+    function render() {
+      renderDeck();
+      renderSelectedCards();
+      renderResults();
+    }
+
+    loadSettingsFromDevice();
+    syncSettingsInputs();
+    render();
+  </script>
+</body>
+</html>
