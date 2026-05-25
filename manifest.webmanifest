@@ -1,7 +1,7 @@
 {
   "name": "Kasino Hjælper",
   "short_name": "Kasino",
-  "description": "En simpel dansk Kasino-hjælper med stik, bygninger og regelindstillinger.",
+  "description": "En dansk Kasino-hjælper med stik, bygninger, regelindstillinger og træningstilstand.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#063b2d",

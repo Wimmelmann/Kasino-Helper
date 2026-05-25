@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kasino Hjælper</title>
+  <title>Kasino Hjælper v6</title>
   <meta name="theme-color" content="#063b2d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Kasino Hjælper" />
@@ -33,7 +33,6 @@
     body {
       margin: 0;
       min-height: 100vh;
-      padding-bottom: env(safe-area-inset-bottom);
       font-family: Arial, Helvetica, sans-serif;
       background: radial-gradient(circle at top left, #0f766e, transparent 35%),
                   linear-gradient(135deg, var(--bg1), var(--bg2));
@@ -51,17 +50,6 @@
     }
 
     h2, h3 { margin: 0; }
-
-    .install-hint {
-      background: rgba(255,255,255,0.12);
-      border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 18px;
-      padding: 12px 14px;
-      margin: 12px 0 22px;
-      color: #e5e7eb;
-      line-height: 1.45;
-      font-size: 0.95rem;
-    }
 
     .subtitle {
       color: #d1d5db;
@@ -385,6 +373,89 @@
       color: #374151;
     }
 
+
+    .practice-panel {
+      background: #f8fafc;
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .practice-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .practice-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    .practice-btn {
+      background: var(--dark);
+      color: white;
+      border-radius: 13px;
+      padding: 10px 13px;
+    }
+
+    .practice-btn.secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .choice-grid {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .choice-btn {
+      background: white;
+      border: 1px solid #d1d5db;
+      border-radius: 14px;
+      color: #111827;
+      padding: 10px;
+      text-align: left;
+      line-height: 1.35;
+    }
+
+    .choice-btn:hover { border-color: #111827; }
+
+    .practice-feedback {
+      margin-top: 12px;
+      border-radius: 15px;
+      padding: 12px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .practice-feedback.good {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #10b981;
+    }
+
+    .practice-feedback.okay {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+
+    .practice-score {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      font-weight: 950;
+      color: #374151;
+    }
+
     details.settings {
       margin-bottom: 20px;
     }
@@ -437,9 +508,6 @@
 
     @media (max-width: 720px) {
       body { padding: 12px; }
-      .dark-panel { position: sticky; top: 8px; z-index: 5; }
-      .result-header { align-items: flex-start; }
-      h2 { font-size: 1.2rem; }
       .panel, .dark-panel { border-radius: 20px; padding: 14px; }
       .playing-card { height: 70px; border-radius: 12px; }
       .topbar { flex-direction: column; align-items: stretch; }
@@ -458,10 +526,7 @@
       <div>
         <h1>Kasino Hjælper</h1>
         <div class="subtitle">
-          Vælg kortene på bordet og kortene på hånden. Hjælperen viser direkte stik, simple bygninger, strategiske forklaringer og bedste træk.
-        </div>
-        <div class="install-hint">
-          📱 <strong>Telefon-tip:</strong> Åbn denne fil via en lille webserver eller upload den til Netlify/Vercel, og vælg derefter “Føj til hjemmeskærm”. Appen husker dine regelindstillinger og virker offline efter første åbning.
+          Vælg kortene på bordet og kortene på hånden. Hjælperen viser direkte stik, simple bygninger, strategiske forklaringer, bedste træk og træningstilstand.
         </div>
       </div>
       <div class="action-row">
@@ -542,6 +607,7 @@
             <button id="bestViewBtn" class="view-btn active" onclick="setView('best')">Bedste</button>
             <button id="takesViewBtn" class="view-btn" onclick="setView('takes')">Stik</button>
             <button id="buildsViewBtn" class="view-btn" onclick="setView('builds')">Bygninger</button>
+            <button id="practiceViewBtn" class="view-btn" onclick="setView('practice')">Træning</button>
           </div>
 
           <div id="results"></div>
@@ -597,6 +663,16 @@
     let tableCards = [];
     let handCards = [];
     let history = [];
+    let practiceActive = false;
+    let practiceAnswered = false;
+    let practiceChoice = null;
+    let practiceStats = { played: 0, best: 0 };
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+      });
+    }
 
     let settings = {
       ace14: true,
@@ -606,31 +682,17 @@
       prioritizeManyCards: true
     };
 
-    function saveSettingsToDevice() {
+    function savePracticeStats() {
       try {
-        localStorage.setItem("kasinoHjaelperSettings", JSON.stringify(settings));
+        localStorage.setItem("kasinoHjaelperPracticeStats", JSON.stringify(practiceStats));
       } catch (error) {}
     }
 
-    function loadSettingsFromDevice() {
+    function loadPracticeStats() {
       try {
-        const saved = JSON.parse(localStorage.getItem("kasinoHjaelperSettings") || "null");
-        if (saved) settings = { ...settings, ...saved };
+        const saved = JSON.parse(localStorage.getItem("kasinoHjaelperPracticeStats") || "null");
+        if (saved) practiceStats = { ...practiceStats, ...saved };
       } catch (error) {}
-    }
-
-    function syncSettingsInputs() {
-      document.getElementById("settingAce14").checked = settings.ace14;
-      document.getElementById("settingBuilds").checked = settings.builds;
-      document.getElementById("settingPrioritizeKasino").checked = settings.prioritizeKasino;
-      document.getElementById("settingPrioritizeSpades").checked = settings.prioritizeSpades;
-      document.getElementById("settingPrioritizeManyCards").checked = settings.prioritizeManyCards;
-    }
-
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./service-worker.js").catch(() => {});
-      });
     }
 
     function getValues(card) {
@@ -658,9 +720,7 @@
       if (!last) return;
       tableCards = last.tableCards;
       handCards = last.handCards;
-      loadSettingsFromDevice();
-    syncSettingsInputs();
-    render();
+      render();
     }
 
     function setMode(newMode) {
@@ -674,6 +734,7 @@
       document.getElementById("bestViewBtn").classList.toggle("active", view === "best");
       document.getElementById("takesViewBtn").classList.toggle("active", view === "takes");
       document.getElementById("buildsViewBtn").classList.toggle("active", view === "builds");
+      document.getElementById("practiceViewBtn").classList.toggle("active", view === "practice");
       renderResults();
     }
 
@@ -683,7 +744,6 @@
       settings.prioritizeKasino = document.getElementById("settingPrioritizeKasino").checked;
       settings.prioritizeSpades = document.getElementById("settingPrioritizeSpades").checked;
       settings.prioritizeManyCards = document.getElementById("settingPrioritizeManyCards").checked;
-      saveSettingsToDevice();
       renderResults();
     }
 
@@ -972,6 +1032,146 @@
       return text;
     }
 
+
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startPracticeRound() {
+      saveHistory();
+      const shuffled = shuffleArray(deck);
+      tableCards = shuffled.slice(0, 5);
+      handCards = shuffled.slice(5, 9);
+      practiceActive = true;
+      practiceAnswered = false;
+      practiceChoice = null;
+      view = "practice";
+      render();
+      setView("practice");
+    }
+
+    function resetPracticeStats() {
+      practiceStats = { played: 0, best: 0 };
+      savePracticeStats();
+      renderResults();
+    }
+
+    function moveKey(move) {
+      if (!move) return "";
+      if (move.type === "take") {
+        return ["take", move.handCard.id, move.total, move.takeCards.map(c => c.id).sort().join("-")].join("::");
+      }
+      return ["build", move.playCard.id, move.playValue, move.targetCard.id, move.targetValue, move.buildCards.map(c => c.id).sort().join("-")].join("::");
+    }
+
+    function moveShortText(move) {
+      if (!move) return "Intet træk";
+      if (move.type === "take") {
+        return `Spil ${cardName(move.handCard)} → tag ${move.takeCards.map(cardName).join(" + ")}`;
+      }
+      return `Spil ${cardName(move.playCard)} → byg ${move.targetValue} med ${move.buildCards.map(cardName).join(" + ")}`;
+    }
+
+    function choosePracticeMove(key) {
+      const moves = allMoves();
+      const best = moves[0];
+      const chosen = moves.find(move => moveKey(move) === key);
+      if (!chosen) return;
+      practiceAnswered = true;
+      practiceChoice = chosen;
+      practiceStats.played += 1;
+      if (moveKey(chosen) === moveKey(best)) practiceStats.best += 1;
+      savePracticeStats();
+      renderResults();
+    }
+
+    function renderPracticeMode() {
+      const moves = allMoves();
+      const best = moves[0];
+      const choices = moves.slice(0, 8);
+      const pct = practiceStats.played ? Math.round((practiceStats.best / practiceStats.played) * 100) : 0;
+
+      if (!practiceActive) {
+        return `
+          <div class="practice-panel">
+            <div class="practice-header">
+              <div>
+                <h3>Træningstilstand</h3>
+                <div class="small-muted">Få en tilfældig hånd og prøv at vælge det bedste træk.</div>
+              </div>
+              <div class="practice-score">${practiceStats.best}/${practiceStats.played} bedste valg · ${pct}%</div>
+            </div>
+            <div class="practice-actions">
+              <button class="practice-btn" onclick="startPracticeRound()">Start træning</button>
+              <button class="practice-btn secondary" onclick="resetPracticeStats()">Nulstil score</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (!moves.length) {
+        return `
+          <div class="practice-panel">
+            <div class="practice-header">
+              <div>
+                <h3>Træningsrunde</h3>
+                <div class="small-muted">Der blev ikke fundet stik eller simple bygninger i denne runde.</div>
+              </div>
+              <div class="practice-score">${practiceStats.best}/${practiceStats.played} bedste valg · ${pct}%</div>
+            </div>
+            <div class="practice-actions">
+              <button class="practice-btn" onclick="startPracticeRound()">Ny runde</button>
+              <button class="practice-btn secondary" onclick="resetPracticeStats()">Nulstil score</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const choiceButtons = choices.map(move => `
+        <button class="choice-btn" onclick="choosePracticeMove('${moveKey(move)}')">
+          <strong>${move.type === "take" ? "Stik" : "Bygning"}:</strong> ${moveShortText(move)}
+        </button>
+      `).join("");
+
+      let feedback = "";
+      if (practiceAnswered && practiceChoice) {
+        const isBest = moveKey(practiceChoice) === moveKey(best);
+        feedback = `
+          <div class="practice-feedback ${isBest ? "good" : "okay"}">
+            <strong>${isBest ? "Rigtigt stærkt valg!" : "Godt forsøg — men der var et stærkere valg."}</strong><br />
+            Dit valg: ${moveShortText(practiceChoice)}<br />
+            Bedste forslag: ${moveShortText(best)}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="practice-panel">
+          <div class="practice-header">
+            <div>
+              <h3>Træningsrunde</h3>
+              <div class="small-muted">Vælg det træk, du selv ville spille. Derefter viser hjælperen det bedste forslag.</div>
+            </div>
+            <div class="practice-score">${practiceStats.best}/${practiceStats.played} bedste valg · ${pct}%</div>
+          </div>
+          <div class="choice-grid">${practiceAnswered ? "" : choiceButtons}</div>
+          ${feedback}
+          <div class="practice-actions">
+            <button class="practice-btn" onclick="startPracticeRound()">Ny runde</button>
+            <button class="practice-btn secondary" onclick="setView('best')">Se alle forklaringer</button>
+            <button class="practice-btn secondary" onclick="resetPracticeStats()">Nulstil score</button>
+          </div>
+        </div>
+        ${practiceAnswered ? renderBestSummary(best) : ""}
+      `;
+    }
+
+
     function renderDeck() {
       document.getElementById("deck").innerHTML = suits.map(suit => {
         const colorClass = suit.dark ? "black" : "red";
@@ -1160,8 +1360,6 @@
       renderResults();
     }
 
-    loadSettingsFromDevice();
-    syncSettingsInputs();
     render();
   </script>
 </body>

@@ -1,17 +1,21 @@
-# Kasino Hjælper v5
+# Kasino Hjælper v6
 
-Dette er en lille installérbar web-app.
+Nyheder:
+- Træningstilstand
+- Tilfældig hånd og bord
+- Vælg selv et træk og sammenlign med bedste forslag
+- Gemmer træningsscore lokalt
+- Beholder app-installation, offline support og regelindstillinger
 
-## Sådan tester du på computer
-Åbn `index.html` i din browser.
+Upload/erstat disse filer i roden af dit GitHub repo:
+- index.html
+- manifest.webmanifest
+- service-worker.js
+- icon-192.png
+- icon-512.png
 
-## Sådan får du den rigtigt på telefonen
-PWA/offline-installation virker bedst, når mappen ligger på en webadresse.
-
-Nem vej:
-1. Upload hele mappen til Netlify Drop, Vercel eller GitHub Pages.
-2. Åbn webadressen på telefonen.
-3. På iPhone: Del-knappen → Føj til hjemmeskærm.
-4. På Android/Chrome: menuen ⋮ → Installer app eller Føj til startskærm.
-
-Regelindstillinger gemmes automatisk på enheden.
+Efter upload:
+1. Commit ændringerne.
+2. Vent kort på GitHub Pages.
+3. Åbn appen på telefonen.
+4. Hvis den gamle version stadig vises, luk appen helt eller opdater siden.
